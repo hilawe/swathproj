@@ -55,7 +55,7 @@ and by the formula as literally written in the preprint.
 NOTE, 2026-09-01. The sub-kilometer residuals this script reports are an ALONG-TRACK effect, not
 this model's accuracy. They are what the along-track term costs with the Earth-rotation rate left
 at its nominal 15 degrees per hour. Fitting one along-track degree of freedom brings agreement with
-the stored coordinates to about 0.3 m across the whole file.
+the stored coordinates to about 0.18 m across the whole file.
 
 That fitted quantity is separable from the per-scan angular step, because the step is applied
 before the rotated-pole transformation and so moves latitude too, while the rate is a pure zonal

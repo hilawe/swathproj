@@ -124,7 +124,7 @@ class SwathGeometry:
         orbit's stored latitude and longitude (verification/verify_real_vgac.py). The residual
         minimizes sharply at i - 400 and degrades linearly at 0.97 km per quarter cell either
         side, so the offset is well determined whatever the along-track term does. The residual
-        at that minimum is 0.34 km under the nominal Earth-rotation rate and about 0.3 m once one
+        at that minimum is 0.34 km under the nominal Earth-rotation rate and about 0.18 m once one
         along-track degree of freedom is fitted (verification/verify_vgac_alongtrack.py). An
         earlier comment here explained the 0.34 km as sub-cell scatter from stored coordinates
         being pixel means. That explanation was wrong on both counts: the residual is an

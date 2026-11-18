@@ -37,13 +37,13 @@ and assumes a different nadir index.
 
 Read that 0.34 km as a comparison baseline, not as this model's accuracy. It is what the
 along-track term costs when the Earth-rotation rate is left at its nominal 15 degrees per hour.
-Fitting one along-track degree of freedom against the same orbit brings the agreement to about
-0.3 m, which is the float32 quantum of the stored coordinates
+Fitting one along-track degree of freedom against the same orbit brings the median difference to
+0.18 m, against a storage-spacing scale of about 0.43 m for the float32 coordinates
 (``verification/verify_vgac_alongtrack.py``). That fitted quantity IS separable from the per-scan
 angular step it might be confused with, because the step is applied as a rotated-frame longitude
 before the rotated-pole transformation and so moves latitude as well, while the rate is a pure
 zonal shear applied after it. Substituting a compensating step at the nominal rate fits worse than
-leaving the rate nominal, 804 m against 329 m, so the parameters are not interchangeable here.
+leaving the rate nominal, 803.44 m against 329.44 m, so the parameters are not interchangeable here.
 """
 
 from .geometry import SwathGeometry
