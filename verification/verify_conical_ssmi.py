@@ -170,7 +170,7 @@ def validate_swath(ds, swath):
             scan_longitude_deg=along if sub is None else sub,
             cone_radius_deg=radius if cone is None else cone,
             azimuth_origin_deg=psi0, azimuth_step_deg=dpsi,
-            scan_time_hours=hours, full_revolution=True)
+            scan_time_hours=hours)
 
     # The scan stride is coprime to two (41, not an even 40) so the sample hits BOTH scan parities.
     # On the high-resolution swath the odd scans are the interleaved half-rate scans, which even

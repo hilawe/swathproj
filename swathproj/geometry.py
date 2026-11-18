@@ -290,13 +290,17 @@ def _validate_cross_track_extent(geo):
             "and inverse stop being inverses of each other.")
 
 
-def _validate_axis(geo):
+def _validate_axis(geo, one_revolution_limit=True):
     """Reject a geometry that would construct successfully but map nonsensically.
 
     Each check here corresponds to a way a caller could previously build an object whose
     forward map was silently degenerate: a zero step collapsing the along-track axis, a
     non-finite parameter making every result NaN, a cross-track extent folding across a pole
     and aliasing cells, or a non-integer count producing floating-point array indices.
+
+    The one-revolution limit keeps the scans of a partial axis unambiguous for the inverse. The
+    conical geometry has no inverse and its granules can run a little past one orbit, so it
+    passes one_revolution_limit=False and checks its own full_revolution flag for closure.
     """
     if int(geo.n_scan) != geo.n_scan or geo.n_scan < 1:
         raise ValueError(f"n_scan must be a positive integer, got {geo.n_scan!r}")
@@ -329,7 +333,8 @@ def _validate_axis(geo):
             "its cells, so a missing one silently loses that whole scan. A caller must fill or "
             "drop them deliberately rather than have them propagate.")
 
-    if geo.n_scan * geo._scan_angd > 360.0 + 1e-9 and not bool(geo.full_revolution):
+    if (one_revolution_limit and geo.n_scan * geo._scan_angd > 360.0 + 1e-9
+            and not bool(geo.full_revolution)):
         raise ValueError(
             f"{geo.n_scan} scans of {geo._scan_angd} deg span "
             f"{geo.n_scan * geo._scan_angd} deg, which is more than one revolution. Either "

@@ -57,6 +57,11 @@ class ConicalGeometry:
                             comes from resampled products, NOT from this geometry, so the cost
                             of the default here is unmeasured.
         scan_time_hours     observation time of each scan, hours since the reference
+        full_revolution     optional. True declares that the uniform axis, n_scan steps of
+                            scan_angle_deg, closes to 360 degrees within floating-point noise.
+                            It is refused when the axis does not close, and when
+                            scan_longitude_deg is given. Without it the axis may run past one
+                            revolution, as a granule a little longer than one orbit does.
 
     Cone parameters (specific to this geometry):
         n_pixel             samples per rotation retained in the file
@@ -100,7 +105,24 @@ class ConicalGeometry:
                 f"scan_time_hours must have shape ({self.n_scan},), "
                 f"got {self.scan_time_hours.shape}")
         self._scan_angd = float(self.scan_angle_deg)
-        _validate_axis(self)
+        _validate_axis(self, one_revolution_limit=False)
+        # A declared full revolution must close to 360 degrees within eight units in the last
+        # place of 360.0, so a wrong step cannot be waved through by the flag, matching
+        # SwathGeometry. The check reads the uniform axis.
+        # An explicit scan_longitude_deg replaces that axis in the forward map and has no closure
+        # rule of its own, so the flag is refused with it. Without the flag the axis may run
+        # past one revolution, as a granule a little longer than one orbit does.
+        if self.full_revolution:
+            if self.scan_longitude_deg is not None:
+                raise ValueError(
+                    "full_revolution=True cannot be combined with scan_longitude_deg. The flag "
+                    "is checked against scan_angle_deg, and an explicit axis replaces that step "
+                    "in the forward map.")
+            spans = abs(self.n_scan * self._scan_angd - 360.0) <= 8.0 * np.spacing(360.0)
+            if not spans:
+                raise ValueError(
+                    f"full_revolution=True but {self.n_scan} scans of {self._scan_angd} deg span "
+                    f"{self.n_scan * self._scan_angd} deg, not 360")
         if self.azimuth_step_deg == 0.0 or not np.isfinite(self.azimuth_step_deg):
             raise ValueError(
                 f"azimuth_step_deg must be finite and non-zero, got {self.azimuth_step_deg!r}")
@@ -115,8 +137,15 @@ class ConicalGeometry:
             raise ValueError("cone_radius_deg must be finite and in (0, 90) degrees")
         self._radius = radius
         if self.scan_longitude_deg is None:
-            self._sub_lon = (self.scan_origin_deg
-                             + np.arange(self.n_scan, dtype=float) * self._scan_angd)
+            with np.errstate(over="ignore", invalid="ignore"):
+                self._sub_lon = (self.scan_origin_deg
+                                 + np.arange(self.n_scan, dtype=float) * self._scan_angd)
+            # A finite step and origin can still overflow once multiplied out. The
+            # one-revolution limit used to refuse that as a side effect, and it is off here.
+            if not np.all(np.isfinite(self._sub_lon)):
+                raise ValueError(
+                    f"{self.n_scan} scans of {self._scan_angd} deg from {self.scan_origin_deg} "
+                    "deg give along-track angles that are not finite")
         else:
             self._sub_lon = np.asarray(self.scan_longitude_deg, float)
             if self._sub_lon.shape != (self.n_scan,):

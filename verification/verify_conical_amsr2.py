@@ -106,7 +106,7 @@ def main():
             scan_longitude_deg=along if sub is None else sub,
             cone_radius_deg=radius if cone is None else cone,
             azimuth_origin_deg=psi0, azimuth_step_deg=dpsi,
-            scan_time_hours=hours, full_revolution=True)
+            scan_time_hours=hours)
 
     probe = n_scan // 3
     plat, plon = geographic_to_rotated(lat[probe, :], lon[probe, :] + 15.0 * hours[probe], *pole)
