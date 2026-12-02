@@ -10,8 +10,8 @@ ground position, using compact grid parameters and per-scan inputs.
 shear proportional to elapsed observation time. The rotation stage corresponds to the network
 Common Data Form (netCDF) Climate and Forecast (CF) `rotated_latitude_longitude` grid mapping.
 Its pole parameters can be used by software that implements that mapping. The time-dependent
-composition requires additional logic and is not a standardized CF mapping. A proposal to
-standardize it is described below.
+composition requires additional logic. A CF grid mapping for one form of it was accepted in
+November 2026 and is described below.
 
 ## Scan geometries
 
@@ -97,31 +97,30 @@ What the file does not carry is any value for that along-track term. Its stored 
 be regenerated from its stated mapping parameters alone, without either fitting against the stored
 latitude and longitude or obtaining the parameter externally.
 
-## CF proposal
+## CF grid mapping
 
-A grid mapping for the time-dependent composition is proposed to the CF conventions in
+A grid mapping for the time-dependent composition, `time_dependent_rotated_latitude_longitude`,
+was accepted into the CF conventions on 30 November 2026. It was proposed in
 [cf-convention/cf-conventions#670](https://github.com/cf-convention/cf-conventions/issues/670),
 following the design discussion in
-[#662](https://github.com/cf-convention/cf-conventions/issues/662). It is provisionally named
-`time_dependent_rotated_latitude_longitude`. The corresponding changes to the conventions text are
-in pull request [#671](https://github.com/cf-convention/cf-conventions/pull/671). Under CF's
-contribution rules, discussion of the proposal itself belongs in #670, and comments on specific
-wording can go on #671. The proposal was revised in October 2026 in response to comments. On
-5 November 2026 a member of the CF conventions committee wrote that it had sufficient support under
-CF's rules and would be accepted on 26 November 2026 if no concerns were raised
-([comment](https://github.com/cf-convention/cf-conventions/issues/670#issuecomment-6659613596)).
-New standard names for the two angular coordinates are now being discussed, because the existing
-projection-angle names are defined for a map-projection plane. The names remain provisional, and
-the mapping is not part of any CF release.
+[#662](https://github.com/cf-convention/cf-conventions/issues/662), and its text was merged the
+same day in pull request [#671](https://github.com/cf-convention/cf-conventions/pull/671), for
+version 1.14 of the conventions. Two standard names for the angular coordinates,
+`longitude_on_time_dependent_rotated_grid` and `latitude_on_time_dependent_rotated_grid`, were
+accepted on 25 November 2026 in
+[cf-convention/vocabularies#329](https://github.com/cf-convention/vocabularies/issues/329) and are
+to be added at the next update of the standard name table. On 2 December 2026 version 1.14 had not
+been released and the published table did not carry the two names, so the mapping is not yet part
+of a CF release.
 
-The proposed mapping covers grids whose coordinates are angles in a rotated frame, such as the
+The mapping covers grids whose coordinates are angles in a rotated frame, such as the
 resampled VGAC product in the table above. The frame is the rotated pole of
 `rotated_latitude_longitude` at a reference time and turns about the Earth's polar axis at a
 stated rate, so the pole latitude is fixed and the pole longitude advances. Each row takes its
-time from the data variable's time coordinate. The proposal states the rate as positive eastward,
+time from the data variable's time coordinate. CF's `eastward_rotation_rate` is positive eastward,
 so this package's `rotation_rate`, which defaults to 15.0 degrees per hour and is subtracted from
 longitude, appears there with the opposite sign. Native swath geometry and the conical case are
-outside the proposed mapping. This package treats them separately.
+outside the mapping. This package treats them separately.
 
 ## Install
 
