@@ -14,7 +14,7 @@ dependencies = ["numpy"]
 
 [project.optional-dependencies]
 verification = ["pyproj", "netCDF4"]
-test = ["pytest", "pyproj"]
+test = ["pytest", "pyproj", "netCDF4"]
 
 [tool.setuptools]
 packages = ["swathproj"]

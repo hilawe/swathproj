@@ -34,9 +34,9 @@ docstring). Measured against real products:
 | instrument | platform | geometry | test | median residual |
 |---|---|---|---|---|
 | VGAC | NOAA-20 | cross-track, resampled | full mapping | 0.18 m |
-| AVHRR GAC Level 1B | Metop-C | cross-track, native | radial profile | 3.6 km |
+| AVHRR GAC Level 1B | Metop-C | cross-track, native | radial profile | 0.7 km |
 | VIIRS SDR | NOAA-20 | cross-track, native | radial profile, file zenith | 0.3 km |
-| ATMS SDR | NOAA-20 | cross-track, native | radial profile | 8.6 km |
+| ATMS SDR | NOAA-20 | cross-track, native | radial profile | 0.9 km |
 | SSM/I | DMSP F13 | conical | full mapping | 2.1 km |
 | SSMIS | DMSP F17 | conical | full mapping | 2.3 km |
 | AMSR2 | GCOM-W1 | conical | full mapping | 3.1 km |
@@ -52,9 +52,10 @@ than a reproduction. Predicting VIIRS geolocation from scan index alone gives ab
 onboard aggregation makes the sampling non-uniform across the scan, and that figure is not claimed
 as a result. Every other row is a reproduction.
 
-None of these figures is corroborated by continuous integration. The CI suite is synthetic: it
-covers the mathematics and the package install, and installs neither netCDF4 nor any granule. The
-table comes from running the `verification/` scripts against real files locally.
+None of these figures is corroborated by continuous integration. The CI suite is synthetic. It
+covers the mathematics, the package install and the file readers on small files that the tests
+write, and it reads no granule. The table comes from running the `verification/` scripts against
+real files locally.
 
 The VGAC row is in meters because the stored coordinates for this resampled product are
 consistent with the analytic mapping once ONE along-track degree of freedom is fitted. Fitting it

@@ -14,11 +14,10 @@ What each fit shows, from the weakest claim to the strongest:
   1. The equal-angle model (central angle linear in anchor index) must FAIL by tens of kilometers.
      This is the direct evidence that the native samples are not a uniform angular grid.
   2. The file-zenith fit is a CONSISTENCY check, because the producer derives the satellite zenith
-     and the coordinates together. Its cap is looser than a per-pixel product would need,
-     because the residual on these anchors is about 2.9 km, and the source of that residual was
-     not examined.
+     and the coordinates together.
   3. The anchor-index fit reproduces the radial profile from the anchor index and two physical
-     parameters, the look-angle step and the altitude, with the zenith used only to locate nadir.
+     parameters, the look-angle step and the altitude, after the zenith has been used to register
+     the scan, meaning to locate where it crosses nadir between two anchors.
      The recovered step must match the AVHRR GAC step and the recovered altitude must match the
      spacecraft altitude the granule itself records.
 
@@ -35,8 +34,18 @@ several slots qualify.
 
 Scope. These are sampled ONE-DIMENSIONAL RADIAL PROFILES, not two-dimensional geolocation. They
 do not check that the anchors lie on the cross-track great circle or test their along-track
-positions. The nadir reference is the nearest stored anchor, so sub-anchor nadir displacement
-stays inside the anchor-index residual rather than being tuned out.
+positions.
+
+The nadir reference is the zenith crossing between the two anchors that bracket nadir
+(between_pixels_nadir in verify_native_crosstrack.py), which gives both the point central angles
+are measured from and the fractional anchor index of zero look angle. Level 1B carries no
+spacecraft position per scan, so the sub-satellite point used for ATMS and VIIRS is not available
+here. Until 2026-12-01 the reference was the anchor of smallest zenith. Anchors are 8 GAC pixels
+apart, the script prints how far the crossing lies from the nearest anchor (about a tenth of the
+spacing on these orbits), and that snap accounted for most of the residuals then reported
+(2.85 km and 3.61 km against about 0.5 km and 0.7 km now). All 51 stored anchors of an accepted
+scan are scored. Only the origin is interpolated. The crossing rule assumes the scan line passes
+through the sub-satellite point, and a stored zenith of exactly zero returns that anchor.
 """
 
 from __future__ import annotations
@@ -50,6 +59,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 from verification.verify_native_crosstrack import (  # noqa: E402
+    _p95,
+    between_pixels_nadir,
     fit_crosstrack_index,
     fit_crosstrack_profile,
 )
@@ -166,7 +177,7 @@ def identify_satellite_zenith(ang):
     return cands[winners[0]], winners[0]
 
 
-def anchor_stats(lat, lon, zen, alt_km, quality, sample=300):
+def anchor_stats(lat, lon, zen, alt_km, quality, sample=300, seed=0):
     """Run the three cross-track fits over a sample of L1B scans, on the stored anchors.
 
     Scans flagged fatal in the quality indicator bit field are rejected before fitting: bit 31
@@ -176,10 +187,13 @@ def anchor_stats(lat, lon, zen, alt_km, quality, sample=300):
     """
     FATAL_QUALITY = (1 << 31) | (1 << 30) | (1 << 27)
     n = lat.shape[0]
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(seed)
     rows = rng.choice(n, size=min(sample, n), replace=False)
-    eq, zn, ix, ix_step, ix_alt, zn_alt = [], [], [], [], [], []
+    eq, zn, ix, ix_step, ix_alt, zn_alt, from_anchor = [], [], [], [], [], [], []
     n_quality_rejected = 0
+    n_invalid = 0
+    n_no_crossing = 0
+    n_off_center = 0
     for r in rows:
         if int(quality[r]) & FATAL_QUALITY:
             n_quality_rejected += 1
@@ -187,12 +201,20 @@ def anchor_stats(lat, lon, zen, alt_km, quality, sample=300):
         la, lo, ze = lat[r], lon[r], zen[r]
         if not (np.all(np.isfinite(la)) and np.all(np.abs(la) <= 90.0)
                 and np.all(np.abs(lo) <= 180.0) and np.all((ze >= 0) & (ze <= 90))):
+            n_invalid += 1
             continue
-        nadir = int(np.argmin(ze))
-        if not 5 <= nadir <= N_ANCHORS - 6:
+        # The reference is the zenith crossing between two anchors, and an anchor only where its
+        # stored zenith is exactly zero. A scan with no clean crossing is rejected and counted.
+        ref = between_pixels_nadir(la, lo, ze)
+        if ref is None:
+            n_no_crossing += 1
             continue
-        f = fit_crosstrack_profile(la, lo, ze, nadir)
-        u = fit_crosstrack_index(la, lo, nadir)
+        o_lat, o_lon, zero = ref
+        if not 5.0 <= zero <= N_ANCHORS - 6.0:
+            n_off_center += 1
+            continue
+        f = fit_crosstrack_profile(la, lo, ze, zero, o_lat, o_lon)
+        u = fit_crosstrack_index(la, lo, zero, o_lat, o_lon)
         if np.isfinite(f["rms_native_km"]) and np.isfinite(f["rms_equal_km"]):
             eq.append(f["rms_equal_km"])
             zn.append(f["rms_native_km"])
@@ -200,46 +222,91 @@ def anchor_stats(lat, lon, zen, alt_km, quality, sample=300):
             ix.append(u["rms_km"])
             ix_step.append(u["look_step_deg"])
             ix_alt.append(u["fitted_altitude_km"])
+            from_anchor.append(abs(zero - round(zero)))
     if len(eq) < 0.8 * len(rows):
         raise ValueError(f"only {len(eq)} of {len(rows)} sampled scans usable "
-                         f"({n_quality_rejected} quality-rejected), so a median could be carried "
-                         f"by a minority of good scans")
+                         f"({n_quality_rejected} quality-rejected, {n_invalid} with invalid values, "
+                         f"{n_no_crossing} with no nadir crossing, {n_off_center} with the crossing "
+                         f"away from the center), so a median could be carried by a minority of "
+                         f"good scans")
     return {
         "n_quality_rejected": n_quality_rejected,
+        "n_invalid": n_invalid,
+        "n_no_crossing": n_no_crossing,
+        "n_off_center": n_off_center,
+        "crossing_from_anchor": float(np.median(from_anchor)),
         "n_used": len(eq),
         "n_sampled": len(rows),
         "equal_km": float(np.median(eq)),
         "zenith_km": float(np.median(zn)),
-        "zenith_p95_km": float(np.percentile(zn, 95)),
+        "zenith_p95_km": _p95(zn),
         "zenith_alt_km": float(np.median(zn_alt)),
         "index_km": float(np.median(ix)),
-        "index_p95_km": float(np.percentile(ix, 95)),
+        "index_p95_km": _p95(ix),
         "index_step_deg": float(np.median(ix_step)),
         "index_alt_km": float(np.median(ix_alt)),
         "file_alt_km": float(np.median(alt_km[np.isfinite(alt_km) & (alt_km > 0)])),
     }
 
 
-def main():
+def granule_failures(s):
+    """The reasons one granule's statistics fail, as a list of messages. Empty means it passes.
+
+    Thresholds. The equal-angle floor and the step tolerance were set from the first measured
+    runs (equal-angle about 97 km, a step of 0.2700 degrees per GAC pixel, altitude 828 to 829 km,
+    onboard altitude 830.0 km) with headroom, per the set-from-clean-values rule. The 0.2709
+    degree reference step and its 0.005 degree tolerance are carried unchanged from those runs.
+    The fit caps were reset on 2026-12-01 from the first runs with the nadir reference at the
+    zenith crossing (anchor-index fit medians 0.68 to 0.71 km with 95th percentiles 0.81 to
+    0.88 km, file-zenith medians 0.49 to 0.54 km with 95th percentiles 0.71 km, and within 0.02 km
+    of those on two other samples of scans). The caps are limits set from these samples, at 1.7 to
+    2.3 times the measured values, and sit below what a reference snapped to an anchor leaves
+    (3.6 km and 2.9 km).
+    """
+    step_pix = s["index_step_deg"] / ANCHOR_STEP_PIXELS
+    checks = [
+        (s["equal_km"] > 50.0, f"equal-angle fits ({s['equal_km']:.1f} km), not native?"),
+        (s["index_km"] < 1.2 and s["index_km"] < 0.15 * s["equal_km"],
+         f"anchor-index fit median {s['index_km']:.2f} km does not reproduce the anchors within "
+         f"its 1.2 km cap"),
+        (s["index_p95_km"] < 1.8,
+         f"anchor-index fit 95th percentile {s['index_p95_km']:.2f} km exceeds its 1.8 km cap"),
+        (s["zenith_km"] < 1.0,
+         f"stored-zenith consistency median {s['zenith_km']:.2f} km exceeds its 1.0 km cap"),
+        (s["zenith_p95_km"] < 1.5,
+         f"stored-zenith consistency 95th percentile {s['zenith_p95_km']:.2f} km exceeds its "
+         f"1.5 km cap"),
+        (abs(step_pix - 0.2709) < 0.005,
+         f"recovered step {step_pix:.4f} deg/GAC pixel is not the AVHRR GAC step"),
+        (abs(s["zenith_alt_km"] - s["file_alt_km"]) < 10.0,
+         f"fitted altitude {s['zenith_alt_km']:.0f} km disagrees with the granule's own "
+         f"spacecraft altitude {s['file_alt_km']:.1f} km"),
+        (abs(s["index_alt_km"] - s["file_alt_km"]) < 10.0,
+         f"anchor-index altitude {s['index_alt_km']:.0f} km disagrees with the granule's own "
+         f"spacecraft altitude {s['file_alt_km']:.1f} km"),
+    ]
+    return [msg for ok, msg in checks if not ok]
+
+
+def main(seed=0):
     l1b_files = sorted((REPO / "data" / "avhrr_gac_l1b").glob("NSS.GHRR.*"))
     if not l1b_files:
         print("SKIP: needs data/avhrr_gac_l1b/NSS.GHRR.* (AVHRR GAC Level 1B from NOAA CLASS)")
         return 0
 
-    # Thresholds. The equal-angle floor, the anchor-index cap and the step tolerance were set from
-    # the first measured runs (equal-angle about 97 km, anchor-index fit about 3.6 km at a step of
-    # 0.2700 degrees per GAC pixel and an altitude of 828 to 829 km, file zenith about 2.9 km,
-    # onboard altitude 830.0 km) with headroom, per the set-from-clean-values rule. The 0.2709 degree
-    # reference step and its 0.005 degree tolerance are carried unchanged from those runs.
     failures = []
     for p in l1b_files:
         lat, lon, ang, alt_km, quality = read_l1b(p)
         zen, slot = identify_satellite_zenith(ang)
-        s = anchor_stats(lat, lon, zen, alt_km, quality)
+        s = anchor_stats(lat, lon, zen, alt_km, quality, seed=seed)
         step_pix = s["index_step_deg"] / ANCHOR_STEP_PIXELS
         print(f"\n{p.name}: {lat.shape[0]} scans, satellite zenith at {slot}")
         print(f"  usable sampled scans          : {s['n_used']} of {s['n_sampled']} "
-              f"({s['n_quality_rejected']} rejected by fatal quality bits)")
+              f"({s['n_quality_rejected']} rejected by fatal quality bits, {s['n_invalid']} with "
+              f"invalid values, {s['n_no_crossing']} with no nadir crossing, {s['n_off_center']} "
+              f"with the crossing away from the center)")
+        print(f"  nadir crossing from nearest anchor: median {s['crossing_from_anchor']:.3f} of the "
+              f"anchor spacing")
         print(f"  equal-angle (linear in index) : median {s['equal_km']:7.2f} km")
         print(f"  anchor-index (no fit zenith)  : median {s['index_km']:7.2f} km "
               f"(95th {s['index_p95_km']:.2f} km, step {s['index_step_deg']:.4f} deg/anchor = "
@@ -247,22 +314,7 @@ def main():
         print(f"  file-zenith (consistency)     : median {s['zenith_km']:7.2f} km "
               f"(95th {s['zenith_p95_km']:.2f} km, altitude {s['zenith_alt_km']:.0f} km)")
         print(f"  file's own spacecraft altitude: {s['file_alt_km']:.1f} km")
-        checks = [
-            (s["equal_km"] > 50.0, f"equal-angle fits ({s['equal_km']:.1f} km), not native?"),
-            (s["index_km"] < 8.0 and s["index_km"] < 0.15 * s["equal_km"],
-             f"anchor-index fit {s['index_km']:.2f} km does not reproduce the anchors"),
-            (s["zenith_km"] < 6.0,
-             f"stored-zenith consistency {s['zenith_km']:.2f} km exceeds its 6 km cap"),
-            (abs(step_pix - 0.2709) < 0.005,
-             f"recovered step {step_pix:.4f} deg/GAC pixel is not the AVHRR GAC step"),
-            (abs(s["zenith_alt_km"] - s["file_alt_km"]) < 10.0,
-             f"fitted altitude {s['zenith_alt_km']:.0f} km disagrees with the granule's own "
-             f"spacecraft altitude {s['file_alt_km']:.1f} km"),
-            (abs(s["index_alt_km"] - s["file_alt_km"]) < 10.0,
-             f"anchor-index altitude {s['index_alt_km']:.0f} km disagrees with the granule's own "
-             f"spacecraft altitude {s['file_alt_km']:.1f} km"),
-        ]
-        bad = [msg for ok, msg in checks if not ok]
+        bad = granule_failures(s)
         for msg in bad:
             print(f"  FAILED: {msg}")
         if bad:
@@ -275,10 +327,11 @@ def main():
           "profiles of the stored anchors, the equal-angle model fails, the anchor-index fit "
           "recovers the AVHRR GAC step and an altitude matching the granule's own spacecraft "
           "altitude, and the stored zenith is consistent with the slant-range relation. The nadir "
-          "anchor is the nearest stored point, so sub-anchor nadir displacement remains inside the "
-          "anchor-index residual.")
+          "reference is the zenith crossing between two anchors, and all 51 stored anchors are "
+          "scored.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # An optional integer argument chooses the random sample of scans. The archived run uses 0.
+    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 0))
