@@ -10,3 +10,18 @@ jobs:
           python-version: "3.11"
       - run: pip install -e .[test]
       - run: pytest -q
+  cf-reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y libudunits2-dev
+      - run: pip install -r verification/cf_proposal/requirements.txt
+      - run: python test_proposal.py
+        working-directory: verification/cf_proposal
+      - run: python meta_check.py
+        working-directory: verification/cf_proposal
+      - run: python reference_reader.py example.nc
+        working-directory: verification/cf_proposal

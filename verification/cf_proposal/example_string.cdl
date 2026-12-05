@@ -1,0 +1,83 @@
+netcdf example_string {
+dimensions:
+	time = 4 ;
+	sample = 5 ;
+variables:
+	double time(time) ;
+		time:standard_name = "time" ;
+		time:units = "seconds since 1999-12-31 23:59:00" ;
+		time:calendar = "standard" ;
+	int sample(sample) ;
+		sample:long_name = "zero-based sample index" ;
+		sample:units = "1" ;
+	double along_track_angle(time) ;
+		along_track_angle:standard_name = "longitude_on_time_dependent_rotated_grid" ;
+		along_track_angle:units = "degrees" ;
+		along_track_angle:long_name = "along-track angle, the longitude in the rotated frame" ;
+	double across_track_angle(sample) ;
+		across_track_angle:standard_name = "latitude_on_time_dependent_rotated_grid" ;
+		across_track_angle:units = "degrees" ;
+		across_track_angle:long_name = "across-track angle, the latitude in the rotated frame" ;
+	double latitude(time, sample) ;
+		latitude:standard_name = "latitude" ;
+		latitude:units = "degrees_north" ;
+	double longitude(time, sample) ;
+		longitude:standard_name = "longitude" ;
+		longitude:units = "degrees_east" ;
+	double measurement(time, sample) ;
+		measurement:long_name = "synthetic dimensionless measurement" ;
+		measurement:units = "1" ;
+		measurement:coordinates = "latitude longitude along_track_angle across_track_angle" ;
+		measurement:grid_mapping = "swath_mapping: along_track_angle across_track_angle time latitude longitude" ;
+	int swath_mapping ;
+		swath_mapping:grid_mapping_name = "time_dependent_rotated_latitude_longitude" ;
+		swath_mapping:grid_north_pole_latitude = -8.7 ;
+		swath_mapping:grid_north_pole_longitude = -90. ;
+		swath_mapping:north_pole_grid_longitude = 0. ;
+		swath_mapping:eastward_rotation_rate = -0.00413888888888889 ;
+		swath_mapping:units_of_eastward_rotation_rate = "degree s-1" ;
+		swath_mapping:reference_time = "2000-01-01 00:00:00Z" ;
+		swath_mapping:calendar_of_reference_time = "standard" ;
+
+// global attributes:
+		:title = "Synthetic example of the withdrawn datetime string form of reference_time" ;
+		:comment = "Synthetic values, kept for the parser tests. No measured satellite data." ;
+		:proposal_status = "Does not conform. The mapping was accepted on 30 November 2026 for CF 1.14, cf-convention/cf-conventions#670, without this datetime string form of reference_time" ;
+data:
+
+ time = 60, 65, 70, 75 ;
+
+ sample = 0, 1, 2, 3, 4 ;
+
+ along_track_angle = 10, 10.3, 10.6, 10.9 ;
+
+ across_track_angle = -8, -4, 0, 4, 8 ;
+
+ latitude =
+  80.0816043792808, 79.0088142004039, 76.7743163516658, 73.8534808679015, 
+    70.5532294047631,
+  79.78552980308, 78.7386600118404, 76.5478018417226, 73.667066348677, 
+    70.398381847616,
+  79.4894161782252, 78.4671317409731, 76.3185103461058, 73.4773394034017, 
+    70.2402253394084,
+  79.1932668815027, 78.1943242886255, 76.0865791957167, 73.2844128358427, 
+    70.0788386967455 ;
+
+ longitude =
+  -176.691258444866, -155.307799094767, -139.375596688419, -128.528227559001, 
+    -121.097648717142,
+  -176.851711408961, -155.995786409966, -140.248913350105, -129.386107381958, 
+    -121.876969460779,
+  -177.005554094228, -156.653320541926, -141.094337761731, -130.225199013132, 
+    -122.644404142956,
+  -177.153330253484, -157.282364534576, -141.912934124536, -131.04582812606, 
+    -123.399993477014 ;
+
+ measurement =
+  0, 1, 2, 3, 4,
+  5, 6, 7, 8, 9,
+  10, 11, 12, 13, 14,
+  15, 16, 17, 18, 19 ;
+
+ swath_mapping = 0 ;
+}

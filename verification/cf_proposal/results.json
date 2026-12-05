@@ -1,0 +1,965 @@
+{
+  "environment": {
+    "python": "3.13.13",
+    "cfdm": "1.13.3.0",
+    "cftime": "1.6.6",
+    "netCDF4": "1.7.3",
+    "xarray": "2026.9.0",
+    "numpy": "2.5.4",
+    "pyproj": "3.8.0"
+  },
+  "results": [
+    {
+      "group": "preservation",
+      "case": "stored coordinates and angles bit-for-bit identical to posted",
+      "expected": "identical",
+      "observed": "identical",
+      "ok": true
+    },
+    {
+      "group": "preservation",
+      "case": "new sign and new formula reconstruct what the old pair did",
+      "expected": "within 1e-12 deg",
+      "observed": "0.0e+00 deg",
+      "ok": true
+    },
+    {
+      "group": "preservation",
+      "case": "revised example against its stored coordinates",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "sign",
+      "case": "rate sign flipped while the formula is kept",
+      "expected": "offset 0.124167 deg",
+      "observed": "offset 0.124167 deg, latitude 6e-14",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate declared in degree hour-1",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate declared in radian s-1",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate declared in degree/s",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate declared in degrees minute-1",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "value in degree s-1 but declared degree hour-1",
+      "expected": "offset 0.062066 deg",
+      "observed": "offset 0.062066 deg, latitude 6e-14",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate units 'm s-1'",
+      "expected": "refused E_RATE_UNITS",
+      "observed": "refused E_RATE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate units 'degree'",
+      "expected": "refused E_RATE_UNITS",
+      "observed": "refused E_RATE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate units 's-1'",
+      "expected": "refused E_RATE_UNITS",
+      "observed": "refused E_RATE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate units 'furlong fortnight-1'",
+      "expected": "refused E_RATE_UNITS",
+      "observed": "refused E_RATE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "rate units 'degree s'",
+      "expected": "refused E_RATE_UNITS",
+      "observed": "refused E_RATE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "units",
+      "case": "along-track angle in meters",
+      "expected": "refused E_ANGLE_UNITS",
+      "observed": "refused E_ANGLE_UNITS",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "time coordinate re-encoded, epoch moved 60 s later",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "time coordinate re-encoded, seconds to minutes",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "time coordinate re-encoded, to hours since 1970",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "time coordinate re-encoded with a short offset, -6",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "time coordinate re-encoded by xarray to days since 1990",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, minutes since an hour earlier",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, offset -06",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, offset -06:00",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, short offset -6",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, offset +05:30",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, T and Z",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, leading zeros omitted",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, date only",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, months",
+      "expected": "refused E_TIME_UNITS",
+      "observed": "refused E_TIME_UNITS",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, no since",
+      "expected": "refused E_TIME_UNITS",
+      "observed": "refused E_TIME_UNITS",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, invalid date",
+      "expected": "refused E_DATETIME_INVALID",
+      "observed": "refused E_DATETIME_INVALID",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, negative zero offset",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "time",
+      "case": "reference time units, named zone",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "noleap, rows across the missing 29 February",
+      "expected": "reproduces",
+      "observed": "1.1e-13 deg",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "noleap written as its alias 365_day",
+      "expected": "reproduces",
+      "observed": "1.1e-13 deg",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "same numbers read in the standard calendar",
+      "expected": "offset 2.400000 deg",
+      "observed": "offset 2.400000 deg, latitude 6e-14",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "reference noleap, time coordinate standard",
+      "expected": "refused E_CALENDAR_MISMATCH",
+      "observed": "refused E_CALENDAR_MISMATCH",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "utc calendar, which counts leap seconds",
+      "expected": "refused E_CALENDAR_UNSUPPORTED",
+      "observed": "refused E_CALENDAR_UNSUPPORTED",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "tai, which has no leap seconds",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "tai with a nonzero time zone offset",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "calendar",
+      "case": "unknown calendar name",
+      "expected": "refused E_CALENDAR",
+      "observed": "refused E_CALENDAR",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, read as one field",
+      "expected": "1 field",
+      "observed": "1 field(s)",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, coordinate reference includes time and both angles",
+      "expected": "time, along_track_angle, across_track_angle",
+      "observed": "across_track_angle, along_track_angle, latitude, longitude, time",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, measurement-only write, mapping attributes kept",
+      "expected": "identical",
+      "observed": "identical",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, measurement-only write, reconstructs from the written file",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, measurement-only write, grid_mapping as written",
+      "expected": "'swath_mapping'",
+      "observed": "'swath_mapping'",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, measurement-only write, coordinates cfdm 1.13.3.0 associates on re-read",
+      "expected": "none, for a name it does not know",
+      "observed": "[]",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, two-row subset write, mapping attributes kept",
+      "expected": "identical",
+      "observed": "identical",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, two-row subset write, reconstructs from the written file",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, two-row subset write, grid_mapping as written",
+      "expected": "'swath_mapping'",
+      "observed": "'swath_mapping'",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "numeric form, two-row subset write, coordinates cfdm 1.13.3.0 associates on re-read",
+      "expected": "none, for a name it does not know",
+      "observed": "[]",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, read as one field",
+      "expected": "1 field",
+      "observed": "1 field(s)",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, coordinate reference includes time and both angles",
+      "expected": "time, along_track_angle, across_track_angle",
+      "observed": "across_track_angle, along_track_angle, latitude, longitude, time",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, measurement-only write, mapping attributes kept",
+      "expected": "identical",
+      "observed": "identical",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, measurement-only write, reconstructs from the written file",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, measurement-only write, grid_mapping as written",
+      "expected": "'swath_mapping'",
+      "observed": "'swath_mapping'",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, measurement-only write, coordinates cfdm 1.13.3.0 associates on re-read",
+      "expected": "none, for a name it does not know",
+      "observed": "[]",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, two-row subset write, mapping attributes kept",
+      "expected": "identical",
+      "observed": "identical",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, two-row subset write, reconstructs from the written file",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, two-row subset write, grid_mapping as written",
+      "expected": "'swath_mapping'",
+      "observed": "'swath_mapping'",
+      "ok": true
+    },
+    {
+      "group": "cfdm",
+      "case": "string form, historical mode, two-row subset write, coordinates cfdm 1.13.3.0 associates on re-read",
+      "expected": "none, for a name it does not know",
+      "observed": "[]",
+      "ok": true
+    },
+    {
+      "group": "cfdm control",
+      "case": "control file is a consistent fixed rotated pole",
+      "expected": "within 1e-9 deg",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cfdm control",
+      "case": "registered mapping, expanded form read",
+      "expected": "['across_track_angle', 'along_track_angle', 'latitude', 'longitude']",
+      "observed": "['across_track_angle', 'along_track_angle', 'latitude', 'longitude']",
+      "ok": true
+    },
+    {
+      "group": "cfdm control",
+      "case": "registered mapping, grid_mapping as cfdm 1.13.3.0 writes it",
+      "expected": "'swath_mapping'",
+      "observed": "'swath_mapping'",
+      "ok": true
+    },
+    {
+      "group": "cfdm control",
+      "case": "registered mapping, re-read of cfdm's output",
+      "expected": "['across_track_angle', 'along_track_angle', 'latitude', 'longitude']",
+      "observed": "['across_track_angle', 'along_track_angle', 'latitude', 'longitude']",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "first along-track value missing, row 0 not converted",
+      "expected": "missing rows [0] cols [], the rest reproduces",
+      "observed": "mask as named: True, rows [0], 15 cells at 5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "third across-track value missing, column 2 not converted",
+      "expected": "missing rows [] cols [2], the rest reproduces",
+      "observed": "mask as named: True, rows [], 16 cells at 5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "an along-track value that is not a number, row 3 not converted",
+      "expected": "missing rows [3] cols [], the rest reproduces",
+      "observed": "mask as named: True, rows [3], 15 cells at 5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "row time as an auxiliary coordinate, one missing, row 1 not converted",
+      "expected": "missing rows [1] cols [], the rest reproduces",
+      "observed": "mask as named: True, rows [1], 15 cells at 5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "every along-track value missing, nothing to compare",
+      "expected": "refused E_NOT_APPLICABLE",
+      "observed": "refused E_NOT_APPLICABLE",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "a row time that is not a number, in a coordinate variable",
+      "expected": "refused E_MISSING_VALUES",
+      "observed": "refused E_MISSING_VALUES",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "one stored latitude missing, compared over the valid cells",
+      "expected": "19 cells, reproduces",
+      "observed": "19 cells, 5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "inputs",
+      "case": "stored coordinates written transposed, (sample, time)",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "cli",
+      "case": "reproducing file",
+      "expected": "exit 0",
+      "observed": "exit 0, reproduces the stored coordinates to 5.7e-14 degrees (20 cel",
+      "ok": true
+    },
+    {
+      "group": "cli",
+      "case": "rate sign reversed, about 0.12 deg out",
+      "expected": "exit 1",
+      "observed": "exit 1, DOES NOT REPRODUCE the stored coordinates, 1.242e-01 degrees",
+      "ok": true
+    },
+    {
+      "group": "cli",
+      "case": "required attribute missing",
+      "expected": "exit 2",
+      "observed": "exit 2, REFUSED E_MISSING_ATTRIBUTE: swath_mapping lacks required at",
+      "ok": true
+    },
+    {
+      "group": "cli",
+      "case": "string example refused by default",
+      "expected": "exit 2",
+      "observed": "exit 2, REFUSED E_REFTIME_STRING: reference_time is a datetime strin",
+      "ok": true
+    },
+    {
+      "group": "cli",
+      "case": "string example with --historical-string",
+      "expected": "exit 0",
+      "observed": "exit 0, reproduces the stored coordinates to 5.7e-14 degrees (20 cel",
+      "ok": true
+    },
+    {
+      "group": "geometry",
+      "case": "positive (eastward) rate",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "geometry",
+      "case": "zero rate, a fixed rotated pole",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "geometry",
+      "case": "rows before the reference time",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "geometry",
+      "case": "wrap case really crosses the antimeridian",
+      "expected": "crosses",
+      "observed": "crosses",
+      "ok": true
+    },
+    {
+      "group": "geometry",
+      "case": "longitudes crossing the antimeridian",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "grid_north_pole_latitude absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "grid_north_pole_longitude absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "eastward_rotation_rate absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "units_of_eastward_rotation_rate absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "units_of_reference_time absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "calendar_of_reference_time absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "reference_time absent, default 0, same as the explicit 0",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "reference_time absent, units 60 s earlier, default read as 0",
+      "expected": "offset 0.248333 deg",
+      "observed": "offset 0.248333 deg, latitude 6e-14",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "reference_time and its units both absent",
+      "expected": "refused E_MISSING_ATTRIBUTE",
+      "observed": "refused E_MISSING_ATTRIBUTE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "rate given as a string",
+      "expected": "refused E_ATTRIBUTE_TYPE",
+      "observed": "refused E_ATTRIBUTE_TYPE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "pole latitude outside [-90, 90]",
+      "expected": "refused E_ATTRIBUTE_VALUE",
+      "observed": "refused E_ATTRIBUTE_VALUE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "string reference time with units also present, historical mode",
+      "expected": "refused E_REFTIME_AMBIGUOUS",
+      "observed": "refused E_REFTIME_AMBIGUOUS",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "grid_mapping_name of another mapping",
+      "expected": "refused E_MAPPING",
+      "observed": "refused E_MAPPING",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "bare grid_mapping form, as cfdm writes it",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "expanded form that omits the row time",
+      "expected": "refused E_ASSOCIATION",
+      "observed": "refused E_ASSOCIATION",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "expanded form without latitude-longitude, nothing related to compare",
+      "expected": "refused E_NO_STORED",
+      "observed": "refused E_NO_STORED",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "angles named only in the grid_mapping list",
+      "expected": "refused E_ASSOCIATION",
+      "observed": "refused E_ASSOCIATION",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "empty expanded entry 'swath_mapping:'",
+      "expected": "refused E_GRID_MAPPING_SYNTAX",
+      "observed": "refused E_GRID_MAPPING_SYNTAX",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "expanded form omitting the across-track angle",
+      "expected": "refused E_ASSOCIATION",
+      "observed": "refused E_ASSOCIATION",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "no coordinate with standard_name time over the rows",
+      "expected": "refused E_TIME_COORDINATE",
+      "observed": "refused E_TIME_COORDINATE",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "along-track angle still named grid_longitude",
+      "expected": "refused E_COORD_MISSING",
+      "observed": "refused E_COORD_MISSING",
+      "ok": true
+    },
+    {
+      "group": "required",
+      "case": "along-track angle not over the row dimension",
+      "expected": "refused E_COORD_SHAPE",
+      "observed": "refused E_COORD_SHAPE",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "withdrawn string form refused by default",
+      "expected": "refused E_REFTIME_STRING",
+      "observed": "refused E_REFTIME_STRING",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "string example, historical mode",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, no offset",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, T and Z",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, +00",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, -06",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, short -6",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, T with -06:00",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, +05:30",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, space before offset",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, leading zeros omitted",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "equivalent string, date only",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "fraction that rounds into the next second",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "half a second early, fractional seconds honored",
+      "expected": "offset 0.002069 deg",
+      "observed": "offset 0.002069 deg, latitude 6e-14",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, no seconds",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, hour 24",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, named zone",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, negative zero offset",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, slashes",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "invalid string, 30 February",
+      "expected": "refused E_DATETIME_INVALID",
+      "observed": "refused E_DATETIME_INVALID",
+      "ok": true
+    },
+    {
+      "group": "string",
+      "case": "string form, time coordinate re-encoded to minutes",
+      "expected": "reproduces",
+      "observed": "5.7e-14 deg",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "earlier string parser on '1999-12-31T18:00:00-06:00'",
+      "expected": "6 h early (the defect)",
+      "observed": "+21600 s",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "cftime 1.6.6 on '1999-12-31 18:00:00-06'",
+      "expected": "applied correctly",
+      "observed": "+0 s",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "cftime 1.6.6 on '1999-12-31 18:00:00-06:00'",
+      "expected": "applied correctly",
+      "observed": "+0 s",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "cftime 1.6.6 on '1999-12-31 18:00:00-6'",
+      "expected": "the defect, 6 h early",
+      "observed": "-21600 s",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "strict parser on '1999-12-31T18:00:00-06:00'",
+      "expected": "2000-01-01 00:00:00",
+      "observed": "correct",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "strict parser on '1999-12-31 18:00:00-6'",
+      "expected": "2000-01-01 00:00:00",
+      "observed": "correct",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "fraction that rounds into the next second",
+      "expected": "2000-01-01 00:00:00",
+      "observed": "2000-01-01 00:00:00",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "negative year in proleptic_gregorian",
+      "expected": "-0100-03-01 00:00:00",
+      "observed": "-0100-03-01 00:00:00",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "negative year in standard",
+      "expected": "refused E_DATETIME_INVALID",
+      "observed": "refused E_DATETIME_INVALID",
+      "ok": true
+    },
+    {
+      "group": "parsers",
+      "case": "nonzero offset in tai",
+      "expected": "refused E_DATETIME_FORMAT",
+      "observed": "refused E_DATETIME_FORMAT",
+      "ok": true
+    }
+  ]
+}
