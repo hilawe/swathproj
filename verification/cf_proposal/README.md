@@ -22,6 +22,8 @@ package attached to #670 predates those revisions.
 | `cf_datetime.py` | strict parsing of CF datetime strings and time units |
 | `reference_reader.py` | applies the revised conformance requirements and reconstructs latitude and longitude, refusing the withdrawn string form unless asked for the historical mode |
 | `test_proposal.py` | the tests, with every expected outcome declared in advance |
+| `VGAC_cf_example_small.nc`, `VGAC_cf_example_small.cdl` | an example cut from one archived VGAC orbit, every 100th scan and every 50th sample, with the mapping added |
+| `test_vgac_example.py` | the checks of that example against the coordinates the producer stored |
 | `meta_check.py` | breaks the checker thirteen ways and confirms the tests catch each one |
 | `results.json`, `run.log`, `versions.txt` | output of the run reported here and the package versions used |
 
@@ -41,6 +43,63 @@ to #662. The description of the mapping differs in four ways.
 
 The time coordinate's epoch is 60 s before the reference time, so that the reference time visibly
 has an epoch and units of its own.
+
+## An example from a real orbit
+
+`VGAC_cf_example_small.nc` is cut from one orbit of the VIIRS Global Area Coverage (VGAC)
+product, orbit 42076 of NOAA-20 on 1 January 2026, taken from NOAA's public archive. It keeps
+every 100th scan and every 50th sample, which is 104 scans of 17 samples, and one band with its
+lookup table. It is an example of the encoding and is not a NOAA product.
+
+The builder is `../build_vgac_cf_example.py`. It copies nine variables of the original with
+their attributes. The four projection parameters (`proj_time0`, `proj_lon0`, `proj_lat0` and
+`proj_rot`) and the lookup table `M15_LUT` are copied whole, `time` at every 100th scan, and
+`lat`, `lon` and `M15` at every 100th scan and every 50th sample. It adds `standard_name` to `lat`
+and `lon`, by which a reader finds them, and `coordinates` and `grid_mapping` to `M15`. It adds
+four variables, `scan_time`, `along_track_angle`, `across_track_angle` and `swath_mapping`. The
+original `time` is in hours since `proj_time0`, which is not a CF unit string, so the same
+instants are written beside it as `scan_time`. The pole and the reference time are computed from
+the file's own projection parameters, and the two angles are computed by the `swathproj` package
+from the shape of the whole orbit. The rotation rate is not in the original file. The value
+written was fitted to this orbit's stored coordinates, so it is not a value from the producer.
+The builder needs the whole orbit and the `swathproj` package of this repository.
+
+The global attributes are the example's own. They are `title`, `example_notice`, ten attributes of
+the original copied under the prefix `source_` to say which product it is and who made it, and
+`source_sha256`, the digest of the source file. The ten describe the original and not this
+example. No other global attribute of the original is carried over, which leaves out the email
+addresses, the producer's software and release notes, and the platform label. The copy of the
+orbit that was used labels the platform Suomi-NPP. The archive replaced this orbit's file on 24
+September 2026 to correct its global attributes, and `source_sha256` identifies the earlier copy.
+For this work the two copies of this orbit were compared element by element in `time`,
+`proj_lat0`, `proj_lon0`, `proj_rot`, `lat` and `lon`, and those were identical. That comparison
+is not among the checks in this repository, and it did not cover `M15`, `M15_LUT`, `proj_time0` or
+any attribute. A build from the replacement would have another `source_sha256` and other bytes.
+
+The stored latitude and longitude are the producer's own, so this is a comparison with
+coordinates that this work did not compute. `python test_vgac_example.py` makes eleven checks and
+prints the lines below, here in the environment of `versions.txt`.
+
+      ok   the mapping meets the reader's conformance requirements: accepted by the reader
+      ok   the variables are the nine original ones and the four added: 9 original, added ['across_track_angle', 'along_track_angle', 'scan_time', 'swath_mapping']
+      ok   the data variable names the mapping and its five coordinates: swath_mapping: along_track_angle across_track_angle scan_time lat lon
+      ok   the times the mapping uses are the original times: largest difference 1.5e-10 hours
+      ok   the mapping is related to the stored latitude and longitude: related to ['latitude', 'longitude']
+      ok   every cell is compared: 1768 of 1768 cells, 104 scans of 17 samples
+      ok   rate in the file, -14.9940784 degrees an hour eastward: median 0.193 m, 95th 0.624 m, largest 0.965 m over 1768 cells
+      ok   nominal rate, -15.0 degrees an hour eastward: median 331.606 m, 95th 1016.055 m, largest 1112.901 m over 1768 cells
+      ok   rate in the file with its sign reversed: median 1671482.265 m, 95th 5134078.512 m, largest 5633131.906 m over 1768 cells
+      ok   command line at the default tolerance of 1e-9 degrees: exit 1, DOES NOT REPRODUCE the stored coordinates, 2.943e-05 degrees exceeds the tolerance 1.0e-09 (1768 cells compared)
+      ok   command line at a tolerance of 0.0001 degrees: exit 0, reproduces the stored coordinates to 2.9e-05 degrees (1768 cells compared)
+    all 11 checks of the VGAC example held
+
+The line for the rate in the file gives the distance between the rebuilt and the stored positions
+with the rate fitted to this orbit, and the next line gives it with the nominal 15 degrees an
+hour. On these cells the comparison exceeds the reader's default tolerance of 1e-9 degrees and
+passes at 1e-4 degrees, and the last two checks run the reader at those two tolerances. The text
+listing is written with `ncdump -p 9,17`, because the default precision changes some of the
+stored coordinates. A file rebuilt from a listing at the default precision fails the check of
+the rate in the file.
 
 ## The formula
 
@@ -109,19 +168,24 @@ These were found while building the tests. They bear on the proposal only as pra
 
 ## Limits
 
-The example is synthetic, 4 rows by 5 samples. The checker accepts a subset of units and
-calendars and refuses the rest. It accepts angular-rate units such as `degree s-1`,
-`degree hour-1` and `radian s-1`, and time units in seconds, minutes, hours or days. It evaluates
-every CF calendar except `utc`, which counts leap seconds that cftime cannot, and `none`. Only
-`standard`, `noleap` and `tai` are exercised with data. Times are rounded to one microsecond. At
-the example's rate one microsecond is 4e-9 degrees of longitude, which is coarser than the default
-tolerance of 1e-9 degrees. So a change in a row time of less than a microsecond can be lost in the
-rounding, or counted as a whole microsecond. The checker does not read the units of the stored
-latitude and longitude, and compares their values as degrees. A value that is not a finite number,
-in the stored coordinates or in an auxiliary coordinate, is treated as missing, and its cells are
-left out of the comparison. The checker prints how many cells it compared, and for the example
-that number is 20. The checker is a test tool, not a proposed implementation, and nothing here
-shows that any reader implements the conversion.
+The constructed example is synthetic, 4 rows by 5 samples. The VGAC example is one orbit,
+subsampled, with a rate fitted to that same orbit. Its distances describe the sampled cells of
+that orbit. They do not establish the rate a producer would write, they say nothing about another
+orbit, and a rate close to the fitted one also meets the limits. The gap between two neighboring
+32-bit values grows with the size of the value. Near 150 degrees of longitude it is about 1.5e-5
+degrees, which is about 1.7 meters at the equator. The checker accepts a subset of units and
+calendars and refuses the rest. It accepts angular-rate units such as `degree s-1`, `degree
+hour-1` and `radian s-1`, and time units in seconds, minutes, hours or days. It evaluates every CF
+calendar except `utc`, which counts leap seconds that cftime cannot, and `none`. Only `standard`,
+`noleap` and `tai` are exercised with data. Times are rounded to one microsecond. At the example's
+rate one microsecond is 4e-9 degrees of longitude, which is coarser than the default tolerance of
+1e-9 degrees. So a change in a row time of less than a microsecond can be lost in the rounding, or
+counted as a whole microsecond. The checker does not read the units of the stored latitude and
+longitude, and compares their values as degrees. A value that is not a finite number, in the
+stored coordinates or in an auxiliary coordinate, is treated as missing, and its cells are left
+out of the comparison. The checker prints how many cells it compared, which is 20 for the
+constructed example. The checker is a test tool, not a proposed
+implementation, and nothing here shows that any reader implements the conversion.
 
 ## Running
 
@@ -129,12 +193,15 @@ The tests need cfdm, cftime, netCDF4, numpy, pyproj and xarray, and the `ncdump`
 for the CDL listings. Versions used are in `versions.txt`. cfdm also needs the UDUNITS-2 library
 on the system, which `pip` does not install. The tests write their files to `out/` in this
 folder and replace that folder on every run, so keep nothing of your own there.
+`test_vgac_example.py` writes nothing and needs only cftime, netCDF4, numpy and pyproj.
 
     python build_example.py
     python test_proposal.py
     python meta_check.py
     python reference_reader.py example.nc
     python reference_reader.py example_string.nc --historical-string
+    python test_vgac_example.py
+    python reference_reader.py VGAC_cf_example_small.nc --tolerance 1e-4
 
-Each of the last two prints the agreement with the stored coordinates and exits 0 if it is within the
-tolerance, 1 if it is not, and 2 if the file is refused.
+Each `reference_reader.py` line prints the agreement with the stored coordinates and exits 0 if
+it is within the tolerance, 1 if it is not, and 2 if the file is refused.

@@ -8,4 +8,5 @@ data/
 .pytest_cache/
 !verification/cf_proposal/example.nc
 !verification/cf_proposal/example_string.nc
+!verification/cf_proposal/VGAC_cf_example_small.nc
 verification/cf_proposal/out/

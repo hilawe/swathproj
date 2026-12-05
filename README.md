@@ -128,14 +128,18 @@ longitude, appears there with the opposite sign. Native swath geometry and the c
 outside the mapping. This package treats them separately.
 
 `verification/cf_proposal/` holds a reference reader for the mapping, a small constructed example
-file and their tests. The reader applies the conformance requirements to a file. It either refuses
-the file with a named error or rebuilds latitude and longitude from the mapping alone and compares
-them with the stored values. The tests run 136 cases with the expected outcome of each declared
-in advance, and the `cf-reader` job of this repository's workflow is set up to run them on every
-push with the package versions in `verification/cf_proposal/versions.txt`. They need more than
-the rest of this repository does, namely those packages and the UDUNITS-2 library on the system.
-The README in that folder says how to run them, what the cases cover and where the reader's
-limits are. The reader is a test tool for the example and is not a general CF checker.
+file, an example cut from a real VGAC orbit, and their tests. The reader applies the conformance
+requirements to a file. It either refuses the file with a named error or rebuilds latitude and
+longitude from the mapping alone and compares them with the stored values. The constructed
+example's tests run 136 cases with the expected outcome of each declared in advance. The real
+example keeps the latitude and longitude its producer stored, and the script for it makes eleven
+checks, among them the distance between those positions and the ones the reader rebuilds. The
+`cf-reader` job of this repository's workflow is set up to run all of these on every push with
+the package versions in `verification/cf_proposal/versions.txt`. They need more than the rest of
+this repository does, namely those packages and the UDUNITS-2 library on the system. The README
+in that folder gives the results, says how to run the tests and what the cases cover, and says
+where the reader's limits are. The reader is a test tool for the examples and is not a general CF
+checker.
 
 ## Install
 

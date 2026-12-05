@@ -25,3 +25,5 @@ jobs:
         working-directory: verification/cf_proposal
       - run: python reference_reader.py example.nc
         working-directory: verification/cf_proposal
+      - run: python test_vgac_example.py
+        working-directory: verification/cf_proposal
