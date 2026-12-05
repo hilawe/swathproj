@@ -13,6 +13,18 @@ one from NOAA's public archive, for example:
 The script skips with a clear message when the file is absent, so the rest of the suite still
 runs on a fresh clone.
 
+Results 2 and 3 also compare this library with two functions of the VGAC tutorial by the
+dataset's authors, `vgac_to_earth` and `earth_to_vgac` in its file vgac_projection.py. The
+tutorial is a separate work and is not part of this repository. The numbers below are for its
+version 1.0.0, commit bb3556d of https://github.com/knappweathersat/VGAC-tutorial
+(doi:10.5281/zenodo.19952586). To run the comparisons, put that revision at
+
+    reference/knappweathersat-VGAC-tutorial-bb3556d/
+
+Without it the script still runs every check of this library against the file, leaves the two
+comparisons out, and says so in a line starting with SKIP. The statements below about the
+tutorial's functions are then not checked by that run.
+
 Why this file settles things the synthetic tests cannot. Every other test in this project
 compares one formulation against another, so a convention shared by both is invisible. A
 production file carries the projection parameters AND the per-cell latitude and longitude the
@@ -74,8 +86,9 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
+TUTORIAL = REPO / "reference" / "knappweathersat-VGAC-tutorial-bb3556d"
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(REPO / "reference" / "knappweathersat-VGAC-tutorial-bb3556d"))
+sys.path.insert(0, str(TUTORIAL))
 
 DATA = REPO / "data" / "VGAC_sample_orbit.nc"
 EARTH_KM = 6371.0
@@ -109,7 +122,12 @@ def main():
 
     from swathproj import SwathGeometry
     from swathproj.rotated_pole import rotated_to_geographic
-    from vgac_projection import earth_to_vgac, vgac_to_earth
+    # The tutorial is a separate work that a clone of this repository does not hold. Whether it is
+    # there is decided by its file and not by how an import fails, so a tutorial that is present
+    # and cannot be imported, or lacks one of the two functions, is an error.
+    have_tutorial = (TUTORIAL / "vgac_projection.py").is_file()
+    if have_tutorial:
+        from vgac_projection import earth_to_vgac, vgac_to_earth
 
     d = load()
     n_scan, n_pixel = d["lat"].shape
@@ -143,28 +161,39 @@ def main():
     rot_lat = (ii - geo.nadir_index) * geo.cell_size_deg
     rot_lon = jj * geo._scan_angd
     la_s, lo_s = geo.forward(ii, jj)
-    la_e, lo_e = vgac_to_earth(d["ref_lat"], d["ref_lon"], d["heading"], rot_lat, rot_lon)
-    lo_e = (lo_e - geo.rotation_rate * d["scan_time"][jj] + 180.0) % 360.0 - 180.0
     err_spherical = float(np.median(great_circle_km(tgt_lat, tgt_lon, la_s, lo_s)))
-    err_ellipsoid = float(np.median(great_circle_km(tgt_lat, tgt_lon, la_e, lo_e)))
-    print(f"2: median error vs the file: this library {err_spherical:.3f} km, "
-          f"tutorial vgac_to_earth {err_ellipsoid:.3f} km")
+    if not have_tutorial:
+        print(f"2: median error vs the file: this library {err_spherical:.3f} km")
+    else:
+        la_e, lo_e = vgac_to_earth(d["ref_lat"], d["ref_lon"], d["heading"], rot_lat, rot_lon)
+        lo_e = (lo_e - geo.rotation_rate * d["scan_time"][jj] + 180.0) % 360.0 - 180.0
+        err_ellipsoid = float(np.median(great_circle_km(tgt_lat, tgt_lon, la_e, lo_e)))
+        print(f"2: median error vs the file: this library {err_spherical:.3f} km, "
+              f"tutorial vgac_to_earth {err_ellipsoid:.3f} km")
+        assert err_ellipsoid > 5.0 * err_spherical, \
+            "vgac_to_earth is no longer clearly worse, re-examine which formulation matches the data"
     assert err_spherical < 0.6, "the spherical rotation no longer reproduces the file"
-    assert err_ellipsoid > 5.0 * err_spherical, \
-        "vgac_to_earth is no longer clearly worse, re-examine which formulation matches the data"
 
     # RESULT 3: inverse recovery from the file's own coordinates, both implementations
     sub = slice(0, 400)   # the inverse is exhaustive by design, so keep the sample modest
     fi, fj = geo.inverse(tgt_lat[sub], tgt_lon[sub])
     ours = float(np.mean((fi == ii[sub]) & (fj == jj[sub])))
-    pi, pj = earth_to_vgac(d["ref_lat"], d["ref_lon"], d["heading"], d["scan_time"],
-                           tgt_lat[sub], tgt_lon[sub])
-    theirs = float(np.mean((np.asarray(pi) == ii[sub]) & (np.asarray(pj) == jj[sub])))
-    print(f"3: exact-cell recovery from the file's own coordinates: "
-          f"this library {ours:.1%}, published earth_to_vgac {theirs:.1%}")
+    if not have_tutorial:
+        print(f"3: exact-cell recovery from the file's own coordinates: this library {ours:.1%}")
+    else:
+        pi, pj = earth_to_vgac(d["ref_lat"], d["ref_lon"], d["heading"], d["scan_time"],
+                               tgt_lat[sub], tgt_lon[sub])
+        theirs = float(np.mean((np.asarray(pi) == ii[sub]) & (np.asarray(pj) == jj[sub])))
+        print(f"3: exact-cell recovery from the file's own coordinates: "
+              f"this library {ours:.1%}, published earth_to_vgac {theirs:.1%}")
+        assert theirs < 0.75, "published inverse recovery changed, re-check the convention finding"
     assert ours > 0.99, "inverse recovery from real data regressed"
-    assert theirs < 0.75, "published inverse recovery changed, re-check the convention finding"
 
+    if not have_tutorial:
+        print(f"SKIP: the two comparisons with the VGAC tutorial did not run, because its file "
+              f"vgac_projection.py is not under {TUTORIAL.relative_to(REPO)}. The checks of this "
+              f"library above did run. See this file's docstring for the revision to fetch.")
+        return 0
     print("done")
     return 0
 

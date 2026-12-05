@@ -29,7 +29,10 @@ toward the swath edge).
 
 The `verification/` scripts fit the model to a published file's own stored coordinates and report
 the residual. Each downloads nothing, and points at a local file (paths in each script's
-docstring). Measured against real products:
+docstring). `verify_real_vgac.py` also compares this package with two functions of the VGAC
+tutorial by the dataset's authors, which is a separate work and is not in this repository. Its
+docstring says which revision to place beside it. Without the tutorial it runs its checks of
+this package and reports the two comparisons as skipped. Measured against real products:
 
 | instrument | platform | geometry | test | median residual |
 |---|---|---|---|---|
@@ -91,7 +94,9 @@ Latitude separates them. On a sample of 30000 cells of the reference orbit (seed
 rate gives a median of 0.18 m, leaving the rate nominal gives 329.44 m (the same comparison as the
 0.3326 km above, on the sample rather than every pixel), and the compensating step the abstract
 algebra prescribes gives 803.44 m,
-worse than doing nothing. See `verification/verify_vgac_alongtrack.py`, which asserts all three.
+worse than doing nothing. See `verification/verify_vgac_alongtrack.py`, which prints all three and
+asserts their order, the fitted rate far below the compensating step and that step above the
+nominal rate.
 
 What the file does not carry is any value for that along-track term. Its stored coordinates cannot
 be regenerated from its stated mapping parameters alone, without either fitting against the stored
