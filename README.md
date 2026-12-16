@@ -181,4 +181,4 @@ Early release of a reference implementation. The API may change.
 
 ## Author
 
-Hilawe Semunegus, NOAA NCEI.
+Hilawe Semunegus, NOAA's Center for Advanced Satellite and Environmental Information (CASEI).
