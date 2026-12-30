@@ -64,6 +64,14 @@ from the shape of the whole orbit. The rotation rate is not in the original file
 written was fitted to this orbit's stored coordinates, so it is not a value from the producer.
 The builder needs the whole orbit and the `swathproj` package of this repository.
 
+The `M15` values in this file need a caution. They sit at the same array positions as in the
+original, and the VGAC tutorial states that the measurement arrays are registered one cell later
+than `lat` and `lon` in both dimensions, so that `data[j + 1, i + 1]` is located at `lat[j, i]`
+and `lon[j, i]`. Each `M15` value here therefore belongs one original cell earlier in both
+dimensions, about 5.5 km from the coordinates stored beside it. The coordinates, the times and
+the metadata are unaffected, and the checks below concern only those. A file with the corrected
+pairing is in preparation.
+
 The global attributes are the example's own. They are `title`, `example_notice`, ten attributes of
 the original copied under the prefix `source_` to say which product it is and who made it, and
 `source_sha256`, the digest of the source file. The ten describe the original and not this
