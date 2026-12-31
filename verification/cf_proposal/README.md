@@ -52,9 +52,12 @@ every 100th scan and every 50th sample, which is 104 scans of 17 samples, and on
 lookup table. It is an example of the encoding and is not a NOAA product.
 
 The builder is `../build_vgac_cf_example.py`. It copies nine variables of the original with
-their attributes. The four projection parameters (`proj_time0`, `proj_lon0`, `proj_lat0` and
+their attributes, except that six of them, the four projection parameters, `time` and
+`M15_LUT`, do not carry the original's explicit `_FillValue`, which equals the default of the
+format. The four projection parameters (`proj_time0`, `proj_lon0`, `proj_lat0` and
 `proj_rot`) and the lookup table `M15_LUT` are copied whole, `time` at every 100th scan, and
-`lat`, `lon` and `M15` at every 100th scan and every 50th sample. It adds `standard_name` to `lat`
+`lat` and `lon` at every 100th scan and every 50th sample. `M15` is copied from one cell later in
+both dimensions, for the reason in the next paragraph. It adds `standard_name` to `lat`
 and `lon`, by which a reader finds them, and `coordinates` and `grid_mapping` to `M15`. It adds
 four variables, `scan_time`, `along_track_angle`, `across_track_angle` and `swath_mapping`. The
 original `time` is in hours since `proj_time0`, which is not a CF unit string, so the same
@@ -64,13 +67,20 @@ from the shape of the whole orbit. The rotation rate is not in the original file
 written was fitted to this orbit's stored coordinates, so it is not a value from the producer.
 The builder needs the whole orbit and the `swathproj` package of this repository.
 
-The `M15` values in this file need a caution. They sit at the same array positions as in the
-original, and the VGAC tutorial states that the measurement arrays are registered one cell later
-than `lat` and `lon` in both dimensions, so that `data[j + 1, i + 1]` is located at `lat[j, i]`
-and `lon[j, i]`. Each `M15` value here therefore belongs one original cell earlier in both
-dimensions, about 5.5 km from the coordinates stored beside it. The coordinates, the times and
-the metadata are unaffected, and the checks below concern only those. A file with the corrected
-pairing is in preparation.
+Each `M15` value sits beside the position of its own cell. The VGAC tutorial states that the
+measurement arrays are registered one cell later than `lat` and `lon` in both dimensions, so that
+`data[j + 1, i + 1]` is located at `lat[j, i]` and `lon[j, i]`. The example therefore holds,
+beside `lat[j, i]` and `lon[j, i]`, the `M15` value from `[j + 1, i + 1]` of the original, with
+the offset applied before any scan or sample is left out. The last sample of each scan would
+need sample 801 of the original, which does not exist, so it holds the fill value. So do 82
+other cells, where the original holds no value.
+
+This file replaces an earlier one of the same name, which held `M15` at the same cells as `lat`
+and `lon`. That put each value about 5.5 km from the coordinates stored beside it. The
+coordinates, the times and the mapping are the same in both files, and 1566 of the 1768 `M15`
+values differ. The earlier file has SHA-256
+`4f48ee8038c1d8da88cdf34fec6b2b172e10c3ac889928a3744184efbca2b8e5` and this one
+`c6035115daebcc54850500d2613b5344092ca2ef4ffb8a1e82edc081d8762868`.
 
 The global attributes are the example's own. They are `title`, `example_notice`, ten attributes of
 the original copied under the prefix `source_` to say which product it is and who made it, and
@@ -85,13 +95,14 @@ is not among the checks in this repository, and it did not cover `M15`, `M15_LUT
 any attribute. A build from the replacement would have another `source_sha256` and other bytes.
 
 The stored latitude and longitude are the producer's own, so this is a comparison with
-coordinates that this work did not compute. `python test_vgac_example.py` makes eleven checks and
+coordinates that this work did not compute. `python test_vgac_example.py` makes twelve checks and
 prints the lines below, here in the environment of `versions.txt`.
 
       ok   the mapping meets the reader's conformance requirements: accepted by the reader
       ok   the variables are the nine original ones and the four added: 9 original, added ['across_track_angle', 'along_track_angle', 'scan_time', 'swath_mapping']
       ok   the data variable names the mapping and its five coordinates: swath_mapping: along_track_angle across_track_angle scan_time lat lon
       ok   the times the mapping uses are the original times: largest difference 1.5e-10 hours
+      ok   four recorded cells of M15 are the original's one cell later than lat and lon: they hold 4351, 3828, 1889, 4467, and 104 of 104 scans hold no value in the last sample
       ok   the mapping is related to the stored latitude and longitude: related to ['latitude', 'longitude']
       ok   every cell is compared: 1768 of 1768 cells, 104 scans of 17 samples
       ok   rate in the file, -14.9940784 degrees an hour eastward: median 0.193 m, 95th 0.624 m, largest 0.965 m over 1768 cells
@@ -99,12 +110,15 @@ prints the lines below, here in the environment of `versions.txt`.
       ok   rate in the file with its sign reversed: median 1671482.265 m, 95th 5134078.512 m, largest 5633131.906 m over 1768 cells
       ok   command line at the default tolerance of 1e-9 degrees: exit 1, DOES NOT REPRODUCE the stored coordinates, 2.943e-05 degrees exceeds the tolerance 1.0e-09 (1768 cells compared)
       ok   command line at a tolerance of 0.0001 degrees: exit 0, reproduces the stored coordinates to 2.9e-05 degrees (1768 cells compared)
-    all 11 checks of the VGAC example held
+    all 12 checks of the VGAC example held
 
 The line for the rate in the file gives the distance between the rebuilt and the stored positions
 with the rate fitted to this orbit, and the next line gives it with the nominal 15 degrees an
 hour. On these cells the comparison exceeds the reader's default tolerance of 1e-9 degrees and
-passes at 1e-4 degrees, and the last two checks run the reader at those two tolerances. The text
+passes at 1e-4 degrees, and the last two checks run the reader at those two tolerances. The check
+of `M15` compares four cells with values recorded in the script from the original and requires
+the last sample to hold no value. The script cannot read the original, so the other cells are
+compared with it only where the file is built, by a test that needs the whole orbit. The text
 listing is written with `ncdump -p 9,17`, because the default precision changes some of the
 stored coordinates. A file rebuilt from a listing at the default precision fails the check of
 the rate in the file.

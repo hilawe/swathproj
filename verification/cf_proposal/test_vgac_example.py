@@ -4,7 +4,12 @@
 
 VGAC_cf_example_small.nc holds every 100th scan and every 50th sample of one archived VGAC orbit,
 with the time-dependent rotated grid mapping added. Its builder is ../build_vgac_cf_example.py,
-which copies the selected values and adds standard_name to lat and lon. The stored latitude and
+which copies the selected values and adds standard_name to lat and lon. Each M15 value is the one
+the original holds one cell later in both dimensions than the lat and lon beside it, which is
+where the VGAC tutorial places it, and the last sample of each scan has no such value. This
+script cannot read the original, so it compares four cells with values recorded here from it.
+In the netCDF4 library's default read the four must be present and the last sample missing. The
+stored latitude and
 longitude are the producer's own, so these checks compare the mapping with coordinates that this
 work did not compute. The rate in the file was fitted to those coordinates on this same orbit.
 The file records, as source_sha256, which copy of the orbit it was cut from.
@@ -55,6 +60,10 @@ LIMIT_TIME_HOURS = 1e-9
 ORIGINAL = {"proj_time0", "proj_lon0", "proj_lat0", "proj_rot", "time", "lat", "lon", "M15", "M15_LUT"}
 ADDED = {"scan_time", "along_track_angle", "across_track_angle", "swath_mapping"}
 GRID_MAPPING = "swath_mapping: along_track_angle across_track_angle scan_time lat lon"
+# Four cells of M15, by scan and sample of this file, and the stored value each holds when M15 is
+# taken one cell later in both dimensions of the original than lat and lon. Taken at the same cell
+# as lat and lon, the four held 4521, 3767, 1900 and 4443.
+REGISTERED_M15 = {(0, 8): 4351, (10, 9): 3828, (25, 8): 1889, (52, 9): 4467}
 
 
 def distance_m(lat1, lon1, lat2, lon2):
@@ -117,6 +126,36 @@ def time_difference_hours(ds, spec):
     return worst if np.isfinite(worst) else float("inf")
 
 
+def registration(ds):
+    """Whether M15 holds the recorded cells and no value in the last sample, and what was seen.
+
+    M15 is read twice. The first read is the default one of the netCDF4 library, with all of its
+    decoding, and a cell holds a value if that read gives a finite number that is not masked.
+    The second read is of the stored counts as they are, which are compared with the recorded
+    ones. A read on which the library raises an error fails the check.
+    """
+    band = ds["M15"]
+    if (tuple(band.shape) != SHAPE or not isinstance(band.datatype, np.dtype) or band.dtype.kind not in "iu"
+            or "_FillValue" not in band.ncattrs()):
+        return False, f"M15 is not {SHAPE[0]} by {SHAPE[1]} whole numbers with a fill value"
+    try:
+        band.set_auto_maskandscale(True)
+        decoded = np.ma.asarray(band[...])
+        missing = np.ma.getmaskarray(decoded) | ~np.isfinite(np.ma.getdata(decoded).astype(float))
+        band.set_auto_maskandscale(False)
+        values = np.asarray(band[...])
+    except Exception as exc:        # whatever the library or the conversion raises
+        return False, f"M15 could not be read, {type(exc).__name__}"
+    if missing.shape != SHAPE or values.shape != SHAPE:
+        return False, f"M15 was read as {missing.shape} and {values.shape}"
+    seen = [int(values[cell]) for cell in REGISTERED_M15]
+    absent = [bool(missing[cell]) for cell in REGISTERED_M15]
+    empty = int(np.count_nonzero(missing[:, -1]))
+    held = seen == list(REGISTERED_M15.values()) and not any(absent) and empty == SHAPE[0]
+    said = ", ".join(f"{v} read as missing" if gone else str(v) for v, gone in zip(seen, absent))
+    return held, f"they hold {said}, and {empty} of {SHAPE[0]} scans hold no value in the last sample"
+
+
 def run(path):
     """Every check as (label, whether it held, what was observed)."""
     path = str(path)
@@ -133,9 +172,11 @@ def run(path):
         mapping = str(ds["M15"].getncattr("grid_mapping"))
         shape, cells = tuple(ds["M15"].shape), int(ds["M15"].size)
         drift = time_difference_hours(ds, spec)
+        registered, seen = registration(ds)
     out.append(("the data variable names the mapping and its five coordinates", mapping == GRID_MAPPING, mapping))
     out.append(("the times the mapping uses are the original times", drift < LIMIT_TIME_HOURS,
                 f"largest difference {drift:.1e} hours"))
+    out.append(("four recorded cells of M15 are the original's one cell later than lat and lon", registered, seen))
 
     related = sorted(spec["stored"])
     out.append(("the mapping is related to the stored latitude and longitude",

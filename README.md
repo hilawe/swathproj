@@ -132,7 +132,7 @@ file, an example cut from a real VGAC orbit, and their tests. The reader applies
 requirements to a file. It either refuses the file with a named error or rebuilds latitude and
 longitude from the mapping alone and compares them with the stored values. The constructed
 example's tests run 136 cases with the expected outcome of each declared in advance. The real
-example keeps the latitude and longitude its producer stored, and the script for it makes eleven
+example keeps the latitude and longitude its producer stored, and the script for it makes twelve
 checks, among them the distance between those positions and the ones the reader rebuilds. The
 `cf-reader` job of this repository's workflow is set up to run all of these on every push with
 the package versions in `verification/cf_proposal/versions.txt`. They need more than the rest of

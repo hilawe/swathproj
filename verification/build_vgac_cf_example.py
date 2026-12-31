@@ -26,7 +26,8 @@ with one whose global attributes are corrected. A build from the replacement has
 source_sha256 and therefore other bytes, and this script says so when the digest differs.
 
 WHAT IS ADDED to the original layout, and all that is added. Four variables are new, and three
-copied variables gain attributes. The values copied are not changed.
+copied variables gain attributes. The values copied are not changed. The band's values are taken
+one cell later than the positions, as WHERE THE MEASUREMENTS SIT says below.
 
   scan_time            the scan time as a CF time coordinate. The original ``time`` is in "hours
                        since proj_time0", which is not a CF unit string. It is copied as it is,
@@ -37,6 +38,18 @@ copied variables gain attributes. The values copied are not changed.
   swath_mapping        a scalar set to zero whose attributes are the mapping.
   on each data variable, the attributes ``coordinates`` and ``grid_mapping``.
   on lat and lon, the attribute ``standard_name``, by which a reader finds the stored positions.
+
+WHERE THE MEASUREMENTS SIT. In a VGAC file the measurement arrays are registered one cell later
+than lat and lon in both dimensions. The VGAC tutorial states it, as ``data[j + 1, i + 1]`` being
+located at ``lat[j, i]`` and ``lon[j, i]`` (vgac_projection.py, DATA_OFFSET). A grid mapping on a
+data variable says that each value is at the position the mapping gives for its own cell, so the
+example holds, at the cell of lat[j, i], the band's value from [j + 1, i + 1] of the original. The
+offset is applied in the original's indices, before any scan or sample is left out. A cell whose
+value would lie beyond the original array has none and holds the fill value. That is the last
+sample of every scan, and in the whole-orbit file the last scan as well. The first scan and the
+first sample of the original band have no stored position and are not in the example. An
+earlier form of the example held the band at the same cell as the positions, which put each
+value about 5.5 km from the position beside it.
 
 THE GLOBAL ATTRIBUTES are the example's own. A title and a notice say what the file is. Ten
 attributes of the original that say which product it is and who made it are copied under the
@@ -59,16 +72,26 @@ its own software used.
 THE CHECK, without which no file is kept. Each file is read back by the reference reader of the
 proposal (verification/cf_proposal/reference_reader.py), which applies the mapping's conformance
 rules and rebuilds latitude and longitude through PROJ, sharing no code with the package that
-supplied the parameters. A file the reader refuses, or cannot evaluate, is removed. The median and the largest distance from the positions the producer stored must lie
-within the limits below. Those positions are 32-bit numbers, whose spacing in degrees depends on
-their size. For the small file the distances describe the sampled cells of the orbit the rate
-was fitted to. The same comparison is printed for the nominal rate of 15 degrees an hour.
+supplied the parameters. The median and the largest distance from the positions the producer
+stored must lie within the limits below. Those positions are 32-bit numbers, whose spacing in
+degrees depends on their size. For the small file the distances describe the sampled cells of
+the orbit the rate was fitted to. The same comparison is printed for the nominal rate of 15
+degrees an hour.
+
+WHERE THE FILES ARE WRITTEN. A build writes and checks its two files, and writes their two
+listings, in a new folder of its own inside the output folder. The four are moved to their
+names only when both files are within the limits, one after another. A build that stops before
+that, at a write, at the check or at a listing, leaves the output folder as it was. The four
+moves are not one step. A build interrupted between them, or two builds in one output folder at
+once, can leave files of different builds side by side, so run one build at a time.
 """
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +106,9 @@ FITTED_RATE_DEG_PER_HOUR = 14.9940784        # westward, from verify_vgac_alongt
 NOMINAL_RATE_DEG_PER_HOUR = 15.0
 EPOCH = "hours since 2010-01-01 00:00:00"
 BAND = "M15"
+# A measurement at [j + DATA_OFFSET, i + DATA_OFFSET] is located at lat[j, i] and lon[j, i]. See
+# WHERE THE MEASUREMENTS SIT in the docstring.
+DATA_OFFSET = 1
 SCAN_STRIDE, SAMPLE_STRIDE = 100, 50
 # Limits on the distance between rebuilt and stored positions, with the fitted rate, in meters.
 LIMIT_MEDIAN_M, LIMIT_MAX_M = 0.435, 5.0
@@ -107,6 +133,20 @@ def distance_m(lat1, lon1, lat2, lon2):
     return 2.0 * EARTH_RADIUS_M * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
 
 
+def registered(values, scans, samples, fill):
+    """The values of a measurement array that are located at the given cells of lat and lon.
+
+    The cell [j, i] of lat and lon locates the measurement at [j + DATA_OFFSET, i + DATA_OFFSET].
+    A cell whose measurement would lie outside the array has none and takes the fill value.
+    """
+    rows, columns = scans + DATA_OFFSET, samples + DATA_OFFSET
+    inside_rows = (rows >= 0) & (rows < values.shape[0])
+    inside_columns = (columns >= 0) & (columns < values.shape[1])
+    out = np.full((scans.size, samples.size), fill, dtype=values.dtype)
+    out[np.ix_(inside_rows, inside_columns)] = values[np.ix_(rows[inside_rows], columns[inside_columns])]
+    return out
+
+
 def write(path, src, geo, scans, samples, source_sha256, selection):
     """One example file holding the given scans and samples of the source orbit."""
     import netCDF4
@@ -119,7 +159,11 @@ def write(path, src, geo, scans, samples, source_sha256, selection):
         out.setncattr("example_notice",
                       "An example of the time_dependent_rotated_latitude_longitude grid mapping accepted for "
                       "version 1.14 of the CF conventions, built from one archived VGAC orbit. It keeps one band "
-                      f"({BAND} and {BAND}_LUT) at {selection}. It is not a NOAA "
+                      f"({BAND} and {BAND}_LUT) at {selection}. Each {BAND} value is the one the "
+                      "original file holds one cell later in both dimensions than the lat and lon beside it, "
+                      "because the VGAC tutorial states that the measurement arrays are registered one cell "
+                      "later than lat and lon. A cell whose value would lie beyond the original array holds "
+                      "the fill value. It is not a NOAA "
                       "product. The variables scan_time, along_track_angle, across_track_angle and swath_mapping, the "
                       "attributes coordinates and grid_mapping on the data variable, and standard_name on lat and "
                       "lon, are additions. The rotation rate was fitted to this orbit's stored coordinates and is "
@@ -166,7 +210,7 @@ def write(path, src, geo, scans, samples, source_sha256, selection):
         band.coordinates = "scan_time along_track_angle across_track_angle lat lon"
         band.grid_mapping = "swath_mapping: along_track_angle across_track_angle scan_time lat lon"
         band.set_auto_maskandscale(False)
-        band[:] = raw(src, BAND)[np.ix_(scans, samples)]
+        band[:] = registered(raw(src, BAND), scans, samples, src[BAND].getncattr("_FillValue"))
         lut = out.createVariable(BAND + "_LUT", src[BAND + "_LUT"].dtype, ("n_lut",), zlib=True)
         lut.setncatts({k: src[BAND + "_LUT"].getncattr(k) for k in src[BAND + "_LUT"].ncattrs() if k != "_FillValue"})
         lut.set_auto_maskandscale(False)
@@ -245,32 +289,32 @@ def main(out=None):
                                          f"every {SCAN_STRIDE}th scan and every {SAMPLE_STRIDE}th sample"),
         }
         print(f"source: {SOURCE.name}, {n_scan} scans of {n_pixel} samples")
-        failed = False
-        for name, (scans, samples, selection) in files.items():
-            path = OUT / name
-            write(path, src, geo, scans, samples, source_sha256, selection)
-            try:
+        # A folder of this build's own. See WHERE THE FILES ARE WRITTEN in the docstring.
+        with tempfile.TemporaryDirectory(dir=str(OUT), prefix=".build_") as own:
+            own = Path(own)
+            failed = False
+            for name, (scans, samples, selection) in files.items():
+                path = own / name
+                write(path, src, geo, scans, samples, source_sha256, selection)
                 stats = check(path)
-            except Exception:
-                path.unlink()       # refused by the reader, or not evaluable. It is not kept either.
-                raise
-            print(f"{name}: {scans.size} scans of {samples.size} samples, {path.stat().st_size} bytes")
-            for label, s in stats.items():
-                print(f"   rebuilt against stored with {label}: median {s['median']:.3f} m, 95th {s['p95']:.3f} m, "
-                      f"largest {s['max']:.3f} m over {s['cells']} cells")
-            fitted = stats["the rate in the file"]
-            if not (fitted["median"] < LIMIT_MEDIAN_M and fitted["max"] < LIMIT_MAX_M):
-                path.unlink()
-                failed = True
-                print(f"   REFUSED AND REMOVED: the limits are a median under {LIMIT_MEDIAN_M} m and a largest "
-                      f"difference under {LIMIT_MAX_M} m")
-    if failed:
-        return 1
-    small = OUT / "VGAC_cf_example_small.nc"
-    for target, flags in ((OUT / "VGAC_cf_example_small.cdl", list(LISTING_FLAGS)),
-                          (OUT / "VGAC_cf_example_full_header.cdl", ["-h"])):
-        source = small if "-h" not in flags else OUT / "VGAC_cf_example_full.nc"
-        target.write_text(subprocess.run(["ncdump", *flags, str(source)], check=True, capture_output=True, text=True).stdout)
+                print(f"{name}: {scans.size} scans of {samples.size} samples, {path.stat().st_size} bytes")
+                for label, s in stats.items():
+                    print(f"   rebuilt against stored with {label}: median {s['median']:.3f} m, 95th {s['p95']:.3f} m, "
+                          f"largest {s['max']:.3f} m over {s['cells']} cells")
+                fitted = stats["the rate in the file"]
+                if not (fitted["median"] < LIMIT_MEDIAN_M and fitted["max"] < LIMIT_MAX_M):
+                    failed = True
+                    print(f"   REFUSED: the limits are a median under {LIMIT_MEDIAN_M} m and a largest difference "
+                          f"under {LIMIT_MAX_M} m. No file of this build is kept")
+            if failed:
+                return 1
+            listings = {"VGAC_cf_example_small.cdl": ("VGAC_cf_example_small.nc", list(LISTING_FLAGS)),
+                        "VGAC_cf_example_full_header.cdl": ("VGAC_cf_example_full.nc", ["-h"])}
+            for target, (source, flags) in listings.items():
+                (own / target).write_text(subprocess.run(["ncdump", *flags, source], check=True, capture_output=True,
+                                                         text=True, cwd=str(own)).stdout)
+            for name in (*files, *listings):
+                os.replace(own / name, OUT / name)
     print("done: both files were rebuilt by the reference reader within the limits, and their text forms written")
     return 0
 
