@@ -92,12 +92,29 @@ def main():
           f"residual {track_m:.0f} m")
     assert track_m < 200.0, "the shared orbit model no longer fits the AMSR2 track"
 
+    # RESULT 2: the observed radius against altitude, measured as for SSMIS and SSM/I. The radius
+    # of a pixel is its great-circle distance from the sub-satellite point of its scan. An
+    # earlier form of this script correlated the radius PREDICTED from incidence angle and
+    # altitude with altitude, which gave +0.964 and shows little, since altitude is an input to it.
+    good = np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) <= 90) & np.isfinite(eia)
+    scan = np.arange(n_scan)[:, None] * np.ones((1, n_pixel), int)
+    rho_obs = great_circle_km(sub_lat[scan][good], sub_lon[scan][good], lat[good], lon[good]) / (EARTH_KM * D2R)
+    height = alt[scan][good]
+    rho_pred = eia[good] - np.degrees(
+        np.arcsin(EARTH_KM * np.sin(eia[good] * D2R) / (EARTH_KM + height)))
+    left = rho_obs - rho_pred
+    corr = float(np.corrcoef(rho_obs, height)[0, 1])
+    print(f"2: cone radius correlates with altitude at {corr:+.3f}; predicting it from "
+          f"incidence angle and altitude leaves {left.std():.4f} deg ({left.std() * 111.32:.2f} km)")
+    assert good.all(), "a pixel of this granule has no position or no incidence angle"
+    assert corr > 0.9, "cone radius no longer tracks altitude on AMSR2"
+    assert left.std() < 0.05, "incidence angle plus altitude no longer predicts the radius on AMSR2"
+
+    # The radius the mapping uses, one value for each scan, predicted from the scan's mean
+    # incidence angle and its altitude.
     scan_eia = np.nanmean(eia, axis=1)
     radius = scan_eia - np.degrees(
         np.arcsin(EARTH_KM * np.sin(scan_eia * D2R) / (EARTH_KM + alt)))
-    corr = float(np.corrcoef(radius, alt)[0, 1])
-    print(f"2: cone radius correlates with altitude at {corr:+.3f}")
-    assert corr > 0.9, "cone radius no longer tracks altitude on AMSR2"
 
     def build(cone=None, sub=None):
         return ConicalGeometry(
